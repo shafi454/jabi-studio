@@ -169,6 +169,26 @@ dialog .actions{justify-content:flex-end;margin-top:16px}
 .chip .rip,.tab .rip{background:color-mix(in srgb,var(--brand2) 30%,transparent)}
 .find{display:flex;gap:16px;align-items:end;flex-wrap:wrap;margin-top:14px}
 .find .field{flex:1;min-width:220px}
+.cfp{margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:14px}
+.cfp .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+.cfp .row .field{flex:1;min-width:160px}
+.cfl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.cfl li{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 6px 4px 12px;font-size:.9rem}
+.cfl li button{border:0;background:transparent;color:var(--out);cursor:pointer;font-size:1rem;padding:2px 6px;border-radius:8px}
+td small.ex{display:block;color:var(--muted);font-size:.78rem;white-space:normal}
+.addc{margin-top:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:var(--shadow)}
+.addc h3{margin:0 0 10px;font-size:1rem}
+.addc .row{display:flex;gap:10px;flex-wrap:wrap}
+.addc .row input{flex:1;min-width:180px}
+.cboxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cbox{position:relative;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;box-shadow:var(--shadow);transition:transform .18s,background-color .2s,color .2s}
+.cbox:hover{transform:translateY(-2px)}.cbox:active{transform:scale(.97)}
+.cbox strong{display:block;padding-right:22px;overflow-wrap:anywhere}
+.cbox small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.cbox b{display:block;margin-top:6px;color:var(--out)}.cbox b.z{color:var(--in)}
+.cbox.on{background:var(--brand2);color:#fff;border-color:transparent}.cbox.on small,.cbox.on b{color:#fff}
+.cbox .cx{position:absolute;top:6px;right:6px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:1rem;line-height:1;padding:4px 6px;border-radius:8px;opacity:.7}
+.cbox .cx:hover{opacity:1;background:rgba(0,0,0,.12)}
 .chk{display:flex;gap:8px;align-items:center;cursor:pointer;min-height:44px}
 .chk input{width:20px;height:20px;accent-color:var(--brand2)}
 .tbl{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow-x:auto;box-shadow:var(--shadow)}
@@ -521,7 +541,7 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
 
   <form class="entry" id="cForm" autocomplete="off" novalidate>
     <h2 id="cTitle">নতুন বাকি এন্ট্রি</h2>
-    <div class="cg">
+    <div class="cg" id="cgMain">
       <div class="field"><label class="lb" for="fPerson">ব্যক্তির নাম</label><input type="text" id="fPerson" maxlength="80" list="personList" placeholder="যেমন: রহিম"></div>
       <div class="field"><label class="lb" for="fProduct">পণ্যের নাম</label><input type="text" id="fProduct" maxlength="100" list="productList" placeholder="যেমন: পাসপোর্ট ছবি"></div>
       <div class="field"><label class="lb" for="fDate">তারিখ</label><input type="date" id="fDate"></div>
@@ -535,6 +555,16 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
     <div class="actions">
       <button class="btn main" type="submit" id="fSubmit">সেভ করুন</button>
       <button class="btn ghost" type="button" id="fCancel" hidden>বাতিল</button>
+      <button class="btn ghost" type="button" id="cfToggle">+ নতুন ঘর (বক্স) যোগ</button>
+    </div>
+    <div class="cfp" id="cfPanel" hidden>
+      <div class="row">
+        <div class="field"><label class="lb" for="cfName">ঘরের নাম</label><input type="text" id="cfName" maxlength="40" placeholder="যেমন: মোবাইল নম্বর, জিমেইল, ঠিকানা"></div>
+        <div class="field"><label class="lb" for="cfType">ধরন</label><select id="cfType"><option value="text">লেখা</option><option value="tel">নম্বর / মোবাইল</option><option value="email">ইমেইল / জিমেইল</option><option value="date">তারিখ</option></select></div>
+        <button class="btn main" type="button" id="cfAdd">যোগ করুন</button>
+      </div>
+      <ul class="cfl" id="cfList"></ul>
+      <p class="msg" id="cfMsg" role="status" aria-live="polite"></p>
     </div>
     <p class="msg" id="cMsg" role="status" aria-live="polite"></p>
   </form>
@@ -545,10 +575,19 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
     <div class="final"><span>মোট বাকি</span><strong id="tDue"></strong></div>
   </div>
 
-  <div class="chips" id="chips" aria-label="ব্যক্তি অনুযায়ী বাকি"></div>
+  <div class="addc">
+    <h3>নতুন কাস্টমার বক্স যোগ করুন</h3>
+    <div class="row">
+      <input type="text" id="nName" maxlength="80" placeholder="কাস্টমারের নাম লিখুন (যেমন: করিম)" autocomplete="off">
+      <button class="btn main" type="button" id="nAdd">+ বক্স যোগ করুন</button>
+    </div>
+    <p class="msg" id="nMsg" role="status" aria-live="polite"></p>
+  </div>
+
+  <div class="chips cboxes" id="chips" aria-label="কাস্টমার বক্স"></div>
 
   <div class="find">
-    <div class="field"><label class="lb" for="cSearch">খুঁজুন (নাম বা পণ্য)</label><input type="search" id="cSearch" placeholder="নাম বা পণ্য লিখুন"></div>
+    <div class="field"><label class="lb" for="cSearch">খুঁজুন (নাম, পণ্য বা অন্য তথ্য)</label><input type="search" id="cSearch" placeholder="নাম বা পণ্য লিখুন"></div>
     <label class="chk"><input type="checkbox" id="cOnlyDue"> শুধু বাকি আছে</label>
   </div>
 
@@ -1048,10 +1087,10 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
 <script>
 (function(){
   'use strict';
-  var KEY = 'jabodhi_customers_v1', TAB = 'jabodhi_tab';
+  var KEY = 'jabodhi_customers_v1', TAB = 'jabodhi_tab', NK = 'jabodhi_cnames_v1', FK = 'jabodhi_cfields_v1';
   var JB = window.JB || { setMoney: function(e, v){ e.textContent = String(v); } };
   var $ = function(i){ return document.getElementById(i); };
-  var S = { rows: [], editId: null, newId: null, payId: null, delId: null, q: '', due: false, who: '', ok: true };
+  var S = { fields: [], names: [], rows: [], editId: null, newId: null, payId: null, delId: null, q: '', due: false, who: '', ok: true };
   var nf = new Intl.NumberFormat('bn-BD', { maximumFractionDigits: 3 });
 
   function pad(n){ return n < 10 ? '0' + n : '' + n; }
@@ -1096,6 +1135,77 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
       });
     } catch (e) { S.rows = []; S.ok = false; }
   }
+  /* ---------- Custom fields ---------- */
+  function loadFields(){
+    try { var a = JSON.parse(localStorage.getItem(FK) || '[]'); S.fields = Array.isArray(a) ? a.filter(function(f){ return f && typeof f.id === 'string' && typeof f.l === 'string' && f.l; }) : []; } catch (e) { S.fields = []; }
+  }
+  function saveFields(){ try { localStorage.setItem(FK, JSON.stringify(S.fields)); } catch (e) { msg('cfMsg', 'এই ব্রাউজারে সংরক্ষণ করা যাচ্ছে না।'); } }
+  function drawFields(){
+    var g = $('cgMain');
+    Array.prototype.slice.call(g.querySelectorAll('.cf')).forEach(function(n){ n.remove(); });
+    S.fields.forEach(function(f){
+      var d = el('div', 'field cf'), lb = el('label', 'lb', f.l); lb.setAttribute('for', 'cf_' + f.id);
+      var i = el('input'); i.id = 'cf_' + f.id; i.maxLength = 120;
+      i.type = f.t === 'date' ? 'date' : f.t === 'email' ? 'email' : 'text';
+      if (f.t === 'tel'){ i.setAttribute('inputmode', 'tel'); i.placeholder = '০১৭XXXXXXXX'; }
+      if (f.t === 'email') i.placeholder = 'name@gmail.com';
+      d.appendChild(lb); d.appendChild(i); g.appendChild(d);
+    });
+    var ul = $('cfList'); ul.textContent = '';
+    S.fields.forEach(function(f){
+      var li = el('li'); li.appendChild(el('span', null, f.l));
+      var b = el('button', null, '✕'); b.type = 'button'; b.title = 'এই ঘর মুছুন'; b.setAttribute('aria-label', 'ঘর মুছুন: ' + f.l);
+      b.addEventListener('click', function(){
+        if (!confirm('"' + f.l + '" ঘরটা ফর্ম থেকে সরাবেন? (আগের এন্ট্রিতে লেখা তথ্য টেবিলে থেকে যাবে)')) return;
+        S.fields = S.fields.filter(function(x){ return x.id !== f.id; }); saveFields(); drawFields(); fillExtra(S.editId ? find(S.editId) : null);
+      });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function addField(){
+    var l = $('cfName').value.trim().replace(/\s+/g, ' '), t = $('cfType').value;
+    if (!l) return msg('cfMsg', 'ঘরের নাম লিখুন।');
+    if (S.fields.length >= 10) return msg('cfMsg', 'সর্বোচ্চ ১০টি ঘর যোগ করা যাবে।');
+    if (S.fields.some(function(f){ return f.l.toLowerCase() === l.toLowerCase(); })) return msg('cfMsg', 'এই নামে ঘর আগেই আছে।');
+    var keep = {}; S.fields.forEach(function(f){ keep[f.id] = $('cf_' + f.id).value; });
+    S.fields.push({ id: uid(), l: l, t: t }); saveFields(); drawFields();
+    S.fields.forEach(function(f){ if (keep[f.id] != null) $('cf_' + f.id).value = keep[f.id]; });
+    $('cfName').value = ''; msg('cfMsg', '"' + l + '" ঘর যোগ হয়েছে। ফর্মের নিচের দিকে দেখুন।', true);
+  }
+  function fillExtra(r){
+    S.fields.forEach(function(f){
+      var v = ''; if (r && Array.isArray(r.extra)){ var x = r.extra.filter(function(e){ return e.id === f.id; })[0]; if (x) v = x.v; }
+      $('cf_' + f.id).value = v;
+    });
+  }
+  function readExtra(old){
+    var out = [];
+    S.fields.forEach(function(f){ var v = $('cf_' + f.id).value.trim(); if (v) out.push({ id: f.id, l: f.l, v: v }); });
+    if (old && Array.isArray(old.extra)) old.extra.forEach(function(e){ if (!S.fields.some(function(f){ return f.id === e.id; })) out.push(e); });
+    return out;
+  }
+  function badExtra(){
+    for (var k = 0; k < S.fields.length; k++){
+      var f = S.fields[k], v = $('cf_' + f.id).value.trim(); if (!v) continue;
+      if (f.t === 'email' && !/^\S+@\S+\.\S+$/.test(v)) return { m: '"' + f.l + '" ঘরে সঠিক ইমেইল লিখুন।', id: 'cf_' + f.id };
+      if (f.t === 'tel' && !/^[\d+\-\s()]+$/.test(en(v))) return { m: '"' + f.l + '" ঘরে শুধু সংখ্যা লিখুন (যেমন: ০১৭১২৩৪৫৬৭৮)।', id: 'cf_' + f.id };
+    }
+    return null;
+  }
+  function loadNames(){
+    try { var a = JSON.parse(localStorage.getItem(NK) || '[]'); S.names = Array.isArray(a) ? a.filter(function(x){ return typeof x === 'string' && x; }) : []; } catch (e) { S.names = []; }
+  }
+  function saveNames(){ try { localStorage.setItem(NK, JSON.stringify(S.names)); } catch (e) { msg('nMsg', 'এই ব্রাউজারে নাম সংরক্ষণ করা যাচ্ছে না।'); } }
+  function addName(){
+    var n = $('nName').value.trim().replace(/\s+/g, ' ');
+    if (!n){ msg('nMsg', 'কাস্টমারের নাম লিখুন।'); $('nName').focus(); return; }
+    var exist = S.names.concat(uniq('person')).filter(function(x){ return x.toLowerCase() === n.toLowerCase(); })[0];
+    if (exist){ S.who = exist; msg('nMsg', '"' + exist + '" নামে বক্স আগে থেকেই আছে।'); }
+    else { S.names.push(n); saveNames(); S.who = n; msg('nMsg', '"' + n + '" এর বক্স যোগ হয়েছে। এখন নিচের ফর্মে বাকি এন্ট্রি দিতে পারেন।', true); }
+    $('nName').value = '';
+    if (!S.editId) $('fPerson').value = S.who;
+    render();
+  }
   function save(){
     try { localStorage.setItem(KEY, JSON.stringify(S.rows)); S.ok = true; window.dispatchEvent(new Event('jb-data')); } catch (e) { S.ok = false; }
     $('custBanner').hidden = S.ok;
@@ -1118,29 +1228,59 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
     b.addEventListener('click', function(){ S.who = (S.who === who ? '' : who); render(); });
     return b;
   }
+  function cbox(label, amt, count, who){
+    var b = el('div', 'cbox' + (S.who === who ? ' on' : '')); b.setAttribute('role', 'button'); b.tabIndex = 0;
+    b.appendChild(el('strong', null, label));
+    if (amt != null){
+      b.appendChild(el('small', null, count ? count + 'টি এন্ট্রি' : 'এখনো এন্ট্রি নেই'));
+      b.appendChild(el('b', amt > 0 ? '' : 'z', amt > 0 ? 'বাকি ' + m(amt) : 'বাকি নেই'));
+    } else b.appendChild(el('small', null, 'সব কাস্টমার'));
+    var go = function(){
+      S.who = (S.who === who ? '' : who);
+      if (S.who && !S.editId) $('fPerson').value = S.who;
+      render();
+    };
+    b.addEventListener('click', go);
+    b.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } });
+    if (who && !count && S.names.indexOf(who) > -1){
+      var x = el('button', 'cx', '✕'); x.type = 'button'; x.title = 'এই বক্স মুছুন'; x.setAttribute('aria-label', 'বক্স মুছুন: ' + who);
+      x.addEventListener('click', function(e){
+        e.stopPropagation();
+        if (!confirm('"' + who + '" এর বক্স মুছে ফেলবেন?')) return;
+        S.names = S.names.filter(function(n){ return n !== who; }); saveNames();
+        if (S.who === who) S.who = '';
+        render();
+      });
+      b.appendChild(x);
+    }
+    return b;
+  }
   function td(text, cls){ return el('td', cls || '', text); }
 
   function render(){
     var T = 0, P = 0, by = {};
     S.rows.forEach(function(r){
       T += tot(r); P += pd(r);
-      if (due(r) > 0) by[r.person] = r2((by[r.person] || 0) + due(r));
+      if (by[r.person] == null) by[r.person] = 0;
+      if (due(r) > 0) by[r.person] = r2(by[r.person] + due(r));
     });
+    S.names.forEach(function(n){ if (by[n] == null) by[n] = 0; });
+    var cnt = {}; S.rows.forEach(function(r){ cnt[r.person] = (cnt[r.person] || 0) + 1; });
     JB.setMoney($('tSale'), r2(T)); JB.setMoney($('tPaid'), r2(P)); JB.setMoney($('tDue'), r2(T - P));
-    fillList('personList', uniq('person')); fillList('productList', uniq('product'));
+    fillList('personList', uniq('person').concat(S.names.filter(function(n){ return uniq('person').indexOf(n) < 0; })).sort()); fillList('productList', uniq('product'));
 
-    if (S.who && !by[S.who]) S.who = '';
-    var names = Object.keys(by).sort(function(a, b){ return by[b] - by[a]; });
+    if (S.who && by[S.who] == null) S.who = '';
+    var names = Object.keys(by).sort(function(a, b){ return (by[b] - by[a]) || a.localeCompare(b); });
     var ch = $('chips'); ch.textContent = '';
     if (names.length){
-      ch.appendChild(chip('সবাই', 0, ''));
-      names.forEach(function(n){ ch.appendChild(chip(n, by[n], n)); });
+      ch.appendChild(cbox('সবাই', null, 0, ''));
+      names.forEach(function(n){ ch.appendChild(cbox(n, by[n], cnt[n] || 0, n)); });
     }
 
     var q = S.q.trim().toLowerCase();
     var list = S.rows.filter(function(r){
       return (!S.who || r.person === S.who) && (!S.due || due(r) > 0) &&
-             (!q || (r.person + ' ' + r.product).toLowerCase().indexOf(q) > -1);
+             (!q || (r.person + ' ' + r.product + ' ' + (Array.isArray(r.extra) ? r.extra.map(function(e){ return e.v; }).join(' ') : '')).toLowerCase().indexOf(q) > -1);
     }).sort(function(a, b){ return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.at || 0) - (a.at || 0); });
 
     var body = $('cBody'); body.textContent = '';
@@ -1155,7 +1295,9 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
       tr.dataset.id = r.id;
       var c1 = el('td'); c1.appendChild(el('div', null, fd(r.date))); c1.appendChild(el('small', null, WD[wdi(r)]));
       tr.appendChild(c1);
-      tr.appendChild(td(r.person)); tr.appendChild(td(r.product));
+      var cp = td(r.person);
+      if (Array.isArray(r.extra)) r.extra.forEach(function(e){ if (e && e.l && e.v) cp.appendChild(el('small', 'ex', e.l + ': ' + e.v)); });
+      tr.appendChild(cp); tr.appendChild(td(r.product));
       tr.appendChild(td(nf.format(r.qty), 'n')); tr.appendChild(td(m(r.rate), 'n'));
       tr.appendChild(td(m(t), 'n')); tr.appendChild(td(m(p), 'n ok'));
       tr.appendChild(td(d > 0 ? m(d) : 'পরিশোধ', 'n ' + (d > 0 ? 'due' : 'ok')));
@@ -1191,6 +1333,7 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
     S.editId = null;
     ['fPerson', 'fProduct', 'fQty', 'fRate', 'fPaid'].forEach(function(i){ $(i).value = ''; });
     $('fDate').value = today(); $('fWday').value = String(new Date().getDay()); $('fPaid').disabled = false;
+    fillExtra(null);
     $('cTitle').textContent = 'নতুন বাকি এন্ট্রি'; $('fSubmit').textContent = 'সেভ করুন'; $('fCancel').hidden = true;
     calc();
   }
@@ -1199,6 +1342,7 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
     S.editId = id;
     $('fPerson').value = r.person; $('fProduct').value = r.product; $('fQty').value = r.qty; $('fRate').value = r.rate;
     $('fDate').value = r.date; $('fWday').value = String(wdi(r)); $('fPaid').value = pd(r); $('fPaid').disabled = true;
+    fillExtra(r);
     $('cTitle').textContent = 'এন্ট্রি সম্পাদনা'; $('fSubmit').textContent = 'আপডেট করুন'; $('fCancel').hidden = false;
     msg('cMsg', 'জমা বদলাতে সারির "জমা" বাটন ব্যবহার করুন।', true);
     calc(); render(); $('fPerson').focus();
@@ -1217,15 +1361,16 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
     var t = r2(qty * rate);
     if (t > 999999999) return err('মোট টাকা অনেক বড় হয়ে গেছে।', 'fRate');
     if (!okDate(date)) return err('তারিখ বাছাই করুন।', 'fDate');
+    var bx = badExtra(); if (bx) return err(bx.m, bx.id);
     if (S.editId){
       var r = find(S.editId); if (!r){ reset(); return; }
       if (t < pd(r)) return err('মোট টাকা এখন পর্যন্ত জমার (' + m(pd(r)) + ') চেয়ে কম হতে পারে না।', 'fQty');
-      r.person = person; r.product = prod; r.qty = qty; r.rate = rate; r.date = date; r.wday = wday; S.newId = r.id;
+      r.person = person; r.product = prod; r.qty = qty; r.rate = rate; r.date = date; r.wday = wday; r.extra = readExtra(r); S.newId = r.id;
       msg('cMsg', 'এন্ট্রি আপডেট হয়েছে।', true);
     } else {
       if (isNaN(p0)) return err('জমার পরিমাণ সঠিকভাবে লিখুন।', 'fPaid');
       if (p0 > t) return err('জমা মোট টাকার বেশি হতে পারে না।', 'fPaid');
-      var n = { id: uid(), date: date, wday: wday, person: person, product: prod, qty: qty, rate: rate, pays: [], at: Date.now() };
+      var n = { id: uid(), date: date, wday: wday, person: person, product: prod, qty: qty, rate: rate, pays: [], at: Date.now(), extra: readExtra(null) };
       if (p0 > 0) n.pays.push({ id: uid(), date: date, a: p0 });
       S.rows.push(n); S.newId = n.id;
       msg('cMsg', 'এন্ট্রি যোগ হয়েছে।', true);
@@ -1302,8 +1447,13 @@ th{--k:var(--brand2);background:linear-gradient(120deg,color-mix(in srgb,var(--k
   }
 
   /* ---------- Init ---------- */
-  load();
+  load(); loadNames(); loadFields(); drawFields();
+  $('cfToggle').addEventListener('click', function(){ var p = $('cfPanel'); p.hidden = !p.hidden; if (!p.hidden) $('cfName').focus(); });
+  $('cfAdd').addEventListener('click', addField);
+  $('cfName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addField(); } });
   $('custBanner').hidden = S.ok;
+  $('nAdd').addEventListener('click', addName);
+  $('nName').addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); addName(); } });
   $('cForm').addEventListener('submit', submit);
   $('fCancel').addEventListener('click', function(){ reset(); msg('cMsg'); render(); });
   ['fQty', 'fRate', 'fPaid'].forEach(function(i){ $(i).addEventListener('input', calc); });
